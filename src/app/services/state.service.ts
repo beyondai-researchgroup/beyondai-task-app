@@ -13,6 +13,9 @@ export const FILE_TYPE_EXTENSIONS: Record<string, string[]> = {
   TEXT: ['.txt', '.md'],
 };
 
+/** What the task asks the participant to hand in. */
+export type SubmissionType = 'FILE' | 'TEXT' | 'LINK' | 'NONE';
+
 export interface TaskState {
   participantId: string;
   lang: 'sr' | 'en';
@@ -22,6 +25,7 @@ export interface TaskState {
   timerMinutes: number;
   allowedFileTypes: string[];
   allowMultipleFiles: boolean;
+  submissionType: SubmissionType;
   /** The magic-link token itself — the submit endpoint is token-addressed, same as resolveLink. */
   token: string;
 }

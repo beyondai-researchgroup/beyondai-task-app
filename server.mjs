@@ -49,6 +49,10 @@ async function notifyProtocolEngine(sql, participantGuid) {
   }
 }
 
+// What a task asks the participant to hand in (GenericTask.SubmissionType; must match admin-dashboard-andrejkatin/server/generic-tasks/routes.mjs).
+const MAX_TEXT_CHARS = 50_000;
+const MAX_LINK_CHARS = 2000;
+
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_FILES = 20;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES, files: MAX_FILES } });
@@ -95,7 +99,7 @@ async function resolveTaskLink(sql, token) {
   const rows = await sql`
     SELECT r."ShowBeyondAiBranding", sat."ParticipantId", sat."ParticipantGuid", sat."ExpiresAt", p."Language",
            r."ConsentPortalActive", p."GenericTaskId",
-           t."Title", t."InstructionsText", t."PdfFilename", t."TimerMinutes", t."AllowedFileTypes", t."AllowMultipleFiles"
+           t."Title", t."InstructionsText", t."PdfFilename", t."TimerMinutes", t."AllowedFileTypes", t."AllowMultipleFiles", t."SubmissionType"
     FROM "SurveyAccessToken" sat
     JOIN "Participant" p ON p."Guid" = sat."ParticipantGuid"
     JOIN "Research" r ON r."Id" = p."ResearchId"
@@ -149,6 +153,7 @@ app.get('/api/link/:token', async (req, res) => {
       timerMinutes: row.TimerMinutes,
       allowedFileTypes: row.AllowedFileTypes ?? [],
       allowMultipleFiles: row.AllowMultipleFiles === true,
+      submissionType: row.SubmissionType ?? 'FILE',
     });
   } catch (err) {
     console.error('[DB] link resolve error:', err);
@@ -215,15 +220,8 @@ app.post('/api/link/:token/submit', uploadFiles, async (req, res) => {
   }
   const isTimedOut = req.body?.isTimedOut === 'true' || req.body?.isTimedOut === true;
   const files = req.files ?? [];
-
-  // A manual (non-timed-out) submit needs at least one file — the frontend already enforces this
-  // via its Submit button's disabled state, but this is the authoritative check. A timed-out
-  // auto-submit may legitimately have zero files (the participant ran out of time with nothing
-  // ready) — never fabricated, just honestly recorded.
-  if (!isTimedOut && files.length === 0) {
-    res.status(400).json({ error: 'NO_FILES' });
-    return;
-  }
+  const textRaw = typeof req.body?.text === 'string' ? req.body.text : '';
+  const linkRaw = typeof req.body?.link === 'string' ? req.body.link.trim() : '';
 
   try {
     const sql = getDb();
@@ -234,6 +232,25 @@ app.post('/api/link/:token/submit', uploadFiles, async (req, res) => {
       return;
     }
     const row = result.row;
+    const kind = row.SubmissionType ?? 'FILE';
+
+    // A manual (non-timed-out) submit needs what the task asks for — the frontend already enforces this via its Submit button's
+    // disabled state, but this is the authoritative check. A timed-out auto-submit may legitimately be empty (the participant ran
+    // out of time with nothing ready) — never fabricated, just honestly recorded. Only the content of the task's own kind is kept.
+    let text = null;
+    let link = null;
+    if (kind === 'TEXT') {
+      if (textRaw.length > MAX_TEXT_CHARS) { res.status(400).json({ error: 'TEXT_TOO_LONG' }); return; }
+      if (!isTimedOut && !textRaw.trim()) { res.status(400).json({ error: 'NO_TEXT' }); return; }
+      text = textRaw.trim() ? textRaw : null;
+    } else if (kind === 'LINK') {
+      if (linkRaw && (linkRaw.length > MAX_LINK_CHARS || !/^https?:\/\/\S+$/i.test(linkRaw))) { res.status(400).json({ error: 'INVALID_LINK' }); return; }
+      if (!isTimedOut && !linkRaw) { res.status(400).json({ error: 'NO_LINK' }); return; }
+      link = linkRaw || null;
+    } else if (kind === 'FILE') {
+      if (!isTimedOut && files.length === 0) { res.status(400).json({ error: 'NO_FILES' }); return; }
+    }
+    if (kind !== 'FILE' && files.length > 0) { res.status(400).json({ error: 'FILES_NOT_ACCEPTED' }); return; }
 
     if (!row.AllowMultipleFiles && files.length > 1) {
       res.status(400).json({ error: 'SINGLE_FILE_ONLY' });
@@ -255,8 +272,8 @@ app.post('/api/link/:token/submit', uploadFiles, async (req, res) => {
     // ParticipantGuid is resolved by the shared set_participant_guid trigger from the plain
     // ParticipantId, same as every other participant-keyed insert across this project.
     const subRows = await sql`
-      INSERT INTO "GenericTaskSubmission" ("ParticipantGuid", "GenericTaskId", "IsTimedOut")
-      VALUES (${row.ParticipantGuid}, ${row.GenericTaskId}, ${isTimedOut})
+      INSERT INTO "GenericTaskSubmission" ("ParticipantGuid", "GenericTaskId", "IsTimedOut", "TextAnswer", "LinkUrl")
+      VALUES (${row.ParticipantGuid}, ${row.GenericTaskId}, ${isTimedOut}, ${text}, ${link})
       RETURNING "Id"
     `;
     const submissionId = subRows[0].Id;

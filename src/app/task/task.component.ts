@@ -7,10 +7,11 @@ import { TimerDisplayComponent } from '../shared/timer-display/timer-display.com
 
 const MAX_FILES = 20;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_TEXT_CHARS = 50_000;
 
 /**
- * The task itself: title + instructions text (+ optional PDF download) and a drag-and-drop
- * upload zone at the bottom, gated behind sessionGuard (state only exists after a real
+ * The task itself: title + instructions text (+ optional PDF download) and, at the bottom, what the task asks the participant to hand in:
+ * a drag-and-drop upload zone (files), a text box, a link field, or only a confirmation button, gated behind sessionGuard (state only exists after a real
  * /link/:token resolve). Files are queued client-side (nothing uploads until Submit) so the
  * participant can review/remove before sending, matching every other instrument app's one-shot
  * submit shape in this project. On timer expiry, whatever's currently queued (possibly nothing)
@@ -57,7 +58,20 @@ export class TaskComponent {
   private finished = false;
   private lastAttemptWasTimedOut = false;
 
-  readonly canSubmit = computed(() => this.queuedFiles().length > 0 && !this.submitting());
+  readonly text = signal('');
+  readonly link = signal('');
+  readonly maxTextChars = MAX_TEXT_CHARS;
+
+  /** Only the kind the task asks for counts: files, a text answer, a link, or just a confirmation. */
+  readonly canSubmit = computed(() => {
+    if (this.submitting()) return false;
+    switch (this.state.submissionType) {
+      case 'TEXT': return this.text().trim().length > 0 && this.text().length <= MAX_TEXT_CHARS;
+      case 'LINK': return /^https?:\/\/\S+$/i.test(this.link().trim());
+      case 'NONE': return true;
+      default: return this.queuedFiles().length > 0;
+    }
+  });
 
   private extensionOf(filename: string): string {
     const i = filename.lastIndexOf('.');
@@ -145,7 +159,7 @@ export class TaskComponent {
     this.lastAttemptWasTimedOut = isTimedOut;
     this.submitting.set(true);
     this.submitError.set(null);
-    const result = await this.db.submitTask(this.state.token, this.queuedFiles(), isTimedOut);
+    const result = await this.db.submitTask(this.state.token, { files: this.queuedFiles(), text: this.text(), link: this.link().trim() }, isTimedOut);
     this.submitting.set(false);
     if (result.ok) {
       this.finished = true;

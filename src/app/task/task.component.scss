@@ -139,3 +139,18 @@
   margin: 0;
   text-align: center;
 }
+
+.answer-box, .answer-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-text);
+  background: var(--color-input-bg, var(--color-surface, transparent));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input, 8px);
+}
+.answer-box { resize: vertical; min-height: 180px; line-height: 1.5; }
+.answer-box:focus, .answer-input:focus { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.answer-count { text-align: right; }

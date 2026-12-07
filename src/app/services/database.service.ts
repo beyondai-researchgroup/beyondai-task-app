@@ -18,6 +18,7 @@ interface LinkResolveResponse {
   timerMinutes: number;
   allowedFileTypes: string[];
   allowMultipleFiles: boolean;
+  submissionType?: 'FILE' | 'TEXT' | 'LINK' | 'NONE';
   showBranding?: boolean;
 }
 
@@ -65,9 +66,11 @@ export class DatabaseService {
     URL.revokeObjectURL(url);
   }
 
-  async submitTask(token: string, files: File[], isTimedOut: boolean): Promise<SubmitTaskResult> {
+  async submitTask(token: string, content: { files: File[]; text?: string; link?: string }, isTimedOut: boolean): Promise<SubmitTaskResult> {
     const formData = new FormData();
-    for (const file of files) formData.append('files', file, file.name);
+    for (const file of content.files) formData.append('files', file, file.name);
+    if (content.text) formData.append('text', content.text);
+    if (content.link) formData.append('link', content.link);
     formData.append('isTimedOut', String(isTimedOut));
     try {
       await firstValueFrom(

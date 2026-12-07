@@ -18,6 +18,24 @@
     }
 
     <section class="card upload-card">
+    @switch (state.submissionType) {
+    @case ('TEXT') {
+      <h2 class="upload-heading">{{ 'TASK.TEXT_HEADING' | translate }}</h2>
+      <p class="upload-hint">{{ 'TASK.TEXT_HINT' | translate }}</p>
+      <textarea class="answer-box" rows="10" spellcheck="true" [attr.maxlength]="maxTextChars" [disabled]="submitting()" [placeholder]="'TASK.TEXT_PLACEHOLDER' | translate" [value]="text()" (input)="text.set($any($event.target).value)"></textarea>
+      <p class="upload-hint answer-count">{{ text().length }} / {{ maxTextChars }}</p>
+    }
+    @case ('LINK') {
+      <h2 class="upload-heading">{{ 'TASK.LINK_HEADING' | translate }}</h2>
+      <p class="upload-hint">{{ 'TASK.LINK_HINT' | translate }}</p>
+      <input type="url" class="answer-input" autocomplete="off" [disabled]="submitting()" [placeholder]="'TASK.LINK_PLACEHOLDER' | translate" [value]="link()" (input)="link.set($any($event.target).value)" />
+      @if (link().trim() && !canSubmit() && !submitting()) { <p class="field-error">{{ 'TASK.LINK_INVALID' | translate }}</p> }
+    }
+    @case ('NONE') {
+      <h2 class="upload-heading">{{ 'TASK.NONE_HEADING' | translate }}</h2>
+      <p class="upload-hint">{{ 'TASK.NONE_HINT' | translate }}</p>
+    }
+    @default {
       <h2 class="upload-heading">{{ 'TASK.UPLOAD_HEADING' | translate }}</h2>
       <p class="upload-hint">
         {{ 'TASK.UPLOAD_HINT' | translate: { types: allowedTypesHint() } }}
@@ -54,10 +72,12 @@
           }
         </ul>
       }
+    }
+    }
 
       <div class="submit-row">
         <button type="button" class="btn-primary" [disabled]="!canSubmit()" (click)="submit()">
-          {{ (submitting() ? 'TASK.SUBMITTING' : 'TASK.SUBMIT_BUTTON') | translate }}
+          {{ (submitting() ? 'TASK.SUBMITTING' : (state.submissionType === 'NONE' ? 'TASK.CONFIRM_BUTTON' : 'TASK.SUBMIT_BUTTON')) | translate }}
         </button>
         @if (submitError()) {
           <p class="field-error">{{ 'TASK.SUBMIT_ERROR' | translate }}</p>

@@ -34,6 +34,16 @@
     "ERROR_SINGLE_FILE_ONLY": "Only one file is allowed for this task.",
     "ERROR_TOO_MANY_FILES": "Too many files (max {{max}}).",
     "ERROR_FILE_TOO_LARGE": "File \"{{name}}\" is too large (max 25MB).",
-    "ERROR_FILE_TYPE": "File \"{{name}}\" is not an allowed type."
+    "ERROR_FILE_TYPE": "File \"{{name}}\" is not an allowed type.",
+    "TEXT_HEADING": "Your answer",
+    "TEXT_HINT": "Write your answer in the box below. Submit the task when you are done.",
+    "TEXT_PLACEHOLDER": "Type your answer here…",
+    "LINK_HEADING": "Link to your solution",
+    "LINK_HINT": "Paste the link (an address starting with http:// or https://) to your solution.",
+    "LINK_PLACEHOLDER": "https://…",
+    "LINK_INVALID": "Enter a valid link starting with http:// or https://.",
+    "NONE_HEADING": "Confirmation",
+    "NONE_HINT": "You do not hand in anything for this task. Confirm with the button below when you are done.",
+    "CONFIRM_BUTTON": "I am done"
   }
 }

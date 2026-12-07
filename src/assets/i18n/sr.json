@@ -34,6 +34,16 @@
     "ERROR_SINGLE_FILE_ONLY": "Za ovaj zadatak je dozvoljen samo jedan fajl.",
     "ERROR_TOO_MANY_FILES": "Previše fajlova (maksimum {{max}}).",
     "ERROR_FILE_TOO_LARGE": "Fajl \"{{name}}\" je prevelik (maksimum 25MB).",
-    "ERROR_FILE_TYPE": "Fajl \"{{name}}\" nije dozvoljenog tipa."
+    "ERROR_FILE_TYPE": "Fajl \"{{name}}\" nije dozvoljenog tipa.",
+    "TEXT_HEADING": "Vaš odgovor",
+    "TEXT_HINT": "Napišite odgovor u polju ispod. Kad završite, pošaljite zadatak.",
+    "TEXT_PLACEHOLDER": "Ovde upišite odgovor…",
+    "LINK_HEADING": "Link do rešenja",
+    "LINK_HINT": "Nalepite link (adresu koja počinje sa http:// ili https://) do vašeg rešenja.",
+    "LINK_PLACEHOLDER": "https://…",
+    "LINK_INVALID": "Unesite ispravan link koji počinje sa http:// ili https://.",
+    "NONE_HEADING": "Potvrda",
+    "NONE_HINT": "Za ovaj zadatak ne predajete ništa. Kad završite, potvrdite dugmetom ispod.",
+    "CONFIRM_BUTTON": "Završio/la sam"
   }
 }

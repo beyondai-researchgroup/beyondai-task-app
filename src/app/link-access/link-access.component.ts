@@ -118,6 +118,7 @@ export class LinkAccessComponent implements OnInit {
         timerMinutes: result.timerMinutes,
         allowedFileTypes: result.allowedFileTypes,
         allowMultipleFiles: result.allowMultipleFiles,
+        submissionType: result.submissionType ?? 'FILE',
         token: result.token,
       });
       this.router.navigate(['/task']);
